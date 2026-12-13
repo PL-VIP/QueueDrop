@@ -1,8 +1,9 @@
+import { useState } from "react";
 import { ArrowUpRight, LoaderCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useI18n } from "@/lib/i18n";
 import { SERVICE_NAMES } from "@/lib/services";
-import type { SavedTo, Service } from "@/lib/types";
+import type { SavedTo, Service, Track } from "@/lib/types";
 
 type Props = {
   name: string;
@@ -11,6 +12,7 @@ type Props = {
   saving: { service: Service; label: string } | null;
   disabled: boolean;
   results: SavedTo[];
+  tracks: Track[];
   spotifyConnected: boolean;
   onSave: (service: Service) => void;
   onSpotifyDisconnect: () => void;
@@ -25,6 +27,7 @@ export function SavePanel({
   saving,
   disabled,
   results,
+  tracks,
   spotifyConnected,
   onSave,
   onSpotifyDisconnect,
@@ -34,7 +37,6 @@ export function SavePanel({
   const { t } = useI18n();
   const notes: Record<Service, string> = {
     spotify: t.spotifyNote,
-    apple: t.appleNote,
     youtube: t.youtubeNote,
   };
 
@@ -96,6 +98,7 @@ export function SavePanel({
             </li>
           );
         })}
+        <AppleMusic tracks={tracks} />
       </ul>
 
       <div className="mt-3 flex flex-wrap gap-2">
@@ -163,5 +166,70 @@ function Result({ result }: { result: SavedTo }) {
         />
       )}
     </div>
+  );
+}
+
+function appleLink(track: Track): string {
+  if (track.appleUrl) return track.appleUrl;
+  const term = [track.artist, track.title].filter(Boolean).join(" ");
+  return `https://music.apple.com/search?term=${encodeURIComponent(term)}`;
+}
+
+/**
+ * Apple only lets a site create playlists with a paid developer key, so this
+ * is the honest version: a link per song, plus the list as text for a
+ * transfer tool.
+ */
+function AppleMusic({ tracks }: { tracks: Track[] }) {
+  const { t } = useI18n();
+  const [open, setOpen] = useState(false);
+  return (
+    <li className="py-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0 flex-1 basis-56">
+          <p className="font-medium">Apple Music</p>
+          <p className="text-sm text-muted">
+            {t.appleNote}{" "}
+            <a
+              className="underline underline-offset-2 hover:text-fg"
+              href="https://www.tunemymusic.com/transfer"
+              target="_blank"
+              rel="noreferrer"
+            >
+              TuneMyMusic
+            </a>
+            .
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" className="min-w-44" onClick={() => setOpen((value) => !value)}>
+            {open ? t.hideSongs : t.showSongs}
+          </Button>
+        </div>
+      </div>
+      {open && (
+        <div className="mt-3">
+          <ol className="space-y-1 text-sm">
+            {tracks.map((track, index) => (
+              <li key={track.id} className="flex gap-2">
+                <span className="w-6 shrink-0 text-right font-mono text-xs leading-5 text-muted">
+                  {index + 1}
+                </span>
+                <a
+                  className="min-w-0 truncate underline-offset-2 hover:text-accent hover:underline"
+                  href={appleLink(track)}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  {track.artist ? `${track.artist} – ` : ""}
+                  {track.title}
+                </a>
+                {!track.appleUrl && <span className="shrink-0 text-muted">({t.searchOnly})</span>}
+              </li>
+            ))}
+          </ol>
+        </div>
+      )}
+    </li>
   );
 }

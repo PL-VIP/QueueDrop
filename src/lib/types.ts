@@ -37,7 +37,7 @@ export type QueueLinks = {
   included: number;
 };
 
-export type Service = "spotify" | "apple" | "youtube";
+export type Service = "spotify" | "youtube";
 
 export type SavedTo = {
   service: Service;

@@ -7,7 +7,6 @@ import { SavePanel } from "@/components/save-panel";
 import { SERVICE_NAMES } from "@/lib/services";
 import { Cover, TrackRow } from "@/components/track-row";
 import { ERROR_CODES, type ErrorCode } from "@/lib/errors";
-import { exportToAppleMusic, prepareAppleMusic } from "@/lib/export/apple-music";
 import { ExportError, mapLimit, type ExportResult } from "@/lib/export/common";
 import {
   exportToSpotify,
@@ -16,7 +15,7 @@ import {
   spotifySignIn,
 } from "@/lib/export/spotify";
 import { LOCALES, useI18n, type Messages } from "@/lib/i18n";
-import { getAppleToken } from "@/lib/platform.functions";
+import { recognizeLocally, warmUpOcr } from "@/lib/ocr/local";
 import { createYoutubeQueue, matchTracks, recognizeShot } from "@/lib/queue.functions";
 import { dedupeTracks, fold } from "@/lib/rank";
 import { KEYS, readJson, writeJson } from "@/lib/storage";
@@ -292,6 +291,7 @@ export function QueueApp() {
         toast.error(t.cantOpenFile(file.name));
       }
     }
+    if (added.length && !config.aiOcr) warmUpOcr();
     if (added.length) setShots((current) => [...current, ...added].slice(0, MAX_SHOTS));
   }
 
@@ -337,23 +337,49 @@ export function QueueApp() {
     setWorking({ label: t.readingShot(1, shots.length), done: 0, total: shots.length });
 
     let failure: ErrorCode | null = null;
-    const perShot = await mapLimit(shots, 3, async (shot) => {
-      const response = await call(
-        () => recognizeShot({ data: { image: shot.dataUrl } }),
-        "ocr_failed",
-      );
-      done += 1;
-      setWorking({
-        label: t.readingShot(Math.min(done + 1, shots.length), shots.length),
-        done,
-        total: shots.length,
+    let perShot: { title: string; artist: string }[][];
+
+    if (config.aiOcr) {
+      // Optional: an xAI vision model on the server, if XAI_API_KEY is set.
+      perShot = await mapLimit(shots, 3, async (shot) => {
+        const response = await call(
+          () => recognizeShot({ data: { image: shot.dataUrl } }),
+          "ocr_failed",
+        );
+        done += 1;
+        setWorking({
+          label: t.readingShot(Math.min(done + 1, shots.length), shots.length),
+          done,
+          total: shots.length,
+        });
+        if (!response.ok) {
+          failure ??= response.error;
+          return [];
+        }
+        return response.tracks;
       });
-      if (!response.ok) {
-        failure ??= response.error;
-        return [];
+    } else {
+      // Default: Tesseract in the browser. One worker, so one screenshot at a time.
+      perShot = [];
+      for (const [index, shot] of shots.entries()) {
+        setWorking({
+          label: t.readingShot(index + 1, shots.length),
+          done: index,
+          total: shots.length,
+        });
+        try {
+          perShot.push(
+            await recognizeLocally(shot.dataUrl, (progress) =>
+              setWorking({ label: t.loadingOcr(Math.round(progress * 100)), done: 0, total: 1 }),
+            ),
+          );
+        } catch (error) {
+          console.error("[ocr] local recognition failed", error);
+          failure ??= "ocr_failed";
+          perShot.push([]);
+        }
       }
-      return response.tracks;
-    });
+    }
 
     const { tracks: unique, removed } = dedupeTracks(perShot.flat());
     if (!unique.length) {
@@ -434,17 +460,6 @@ export function QueueApp() {
   const exportable = tracks.filter((track) => track.title.trim());
   const description = `QueueDrop · ${new Date().toLocaleDateString(locale)}`;
 
-  const appleToken = useCallback(async () => {
-    const response = await getAppleToken();
-    if (!response.ok) throw new ExportError("failed", response.error);
-    return response.token;
-  }, []);
-
-  // MusicKit has to be ready before the click, or Safari blocks Apple's sign-in popup.
-  useEffect(() => {
-    if (config.apple && tracks.length > 0) prepareAppleMusic(appleToken).catch(() => {});
-  }, [config.apple, tracks.length > 0, appleToken]); // eslint-disable-line react-hooks/exhaustive-deps
-
   function finish(service: Service, result: ExportResult, links?: QueueLinks) {
     const saved: SavedTo = { service, ...result, links };
     setResults((current) => [...current.filter((item) => item.service !== service), saved]);
@@ -460,7 +475,7 @@ export function QueueApp() {
         spotifyDisconnect();
         setSpotifyConnected(false);
       }
-      toast.error(service === "spotify" ? t.spotifyAuthFailed : t.appleAuthFailed);
+      toast.error(t.spotifyAuthFailed);
     } else if (kind === "denied" && service === "spotify") toast.error(t.spotifyDenied);
     else if (kind === "empty") toast.error(t.nothingToSave);
     else toast.error(t.exportFailed(SERVICE_NAMES[service]));
@@ -512,25 +527,6 @@ export function QueueApp() {
         return;
       }
       await runSpotify(exportable);
-      return;
-    }
-
-    if (service === "apple") {
-      setSaving({ service, label: t.connecting });
-      try {
-        const result = await exportToAppleMusic(
-          appleToken,
-          exportable,
-          playlistName,
-          description,
-          (done, total) => setSaving({ service, label: t.searching(done, total) }),
-        );
-        finish(service, result);
-      } catch (error) {
-        fail(service, error);
-      } finally {
-        setSaving(null);
-      }
       return;
     }
 
@@ -730,13 +726,10 @@ export function QueueApp() {
           )}
         </div>
 
-        {!config.ocr && <p className="mt-3 text-sm text-accent">{t.ocrOff}</p>}
+        {!config.aiOcr && <p className="mt-2 text-sm text-muted">{t.readLocally}</p>}
 
         <div className="mt-4 flex flex-wrap items-center gap-4">
-          <Button
-            disabled={!shots.length || Boolean(working) || !config.ocr}
-            onClick={() => void read()}
-          >
+          <Button disabled={!shots.length || Boolean(working)} onClick={() => void read()}>
             {working && <LoaderCircle className="size-4 animate-spin" />}
             {working ? t.reading : t.read}
           </Button>
@@ -812,12 +805,12 @@ export function QueueApp() {
             onName={setName}
             available={{
               spotify: Boolean(config.spotifyClientId),
-              apple: config.apple,
               youtube: true,
             }}
             saving={saving}
             disabled={Boolean(working) || !exportable.length}
             results={results}
+            tracks={exportable}
             spotifyConnected={spotifyConnected}
             onSave={(service) => void save(service)}
             onSpotifyDisconnect={() => {

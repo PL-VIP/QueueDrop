@@ -8,14 +8,13 @@ export type Bootstrap = {
   /** Absolute origin of this deployment, for og:image and friends. */
   origin: string;
   spotifyClientId: string | null;
-  apple: boolean;
-  ocr: boolean;
+  /** Server-side AI reading is optional; without it screenshots are read in the browser. */
+  aiOcr: boolean;
 };
 
 /** What the page needs to know before it renders: language and which exports are set up. */
 export const getBootstrap = createServerFn({ method: "GET" }).handler(
   async (): Promise<Bootstrap> => {
-    const { appleConfigured } = await import("./apple.server");
     const chosen = getCookie(LANG_COOKIE);
     const header = getRequestHeader("accept-language") ?? "";
     const languages = header
@@ -30,21 +29,7 @@ export const getBootstrap = createServerFn({ method: "GET" }).handler(
       locale: pickLocale(chosen ? [chosen] : languages),
       origin: env("PUBLIC_URL")?.replace(/\/$/, "") ?? `${proto.split(",")[0]}://${host}`,
       spotifyClientId: env("SPOTIFY_CLIENT_ID") ?? null,
-      apple: appleConfigured(),
-      ocr: Boolean(env("XAI_API_KEY")),
+      aiOcr: Boolean(env("XAI_API_KEY")),
     };
   },
 );
-
-export const getAppleToken = createServerFn({ method: "POST" }).handler(async () => {
-  try {
-    const { appleDeveloperToken } = await import("./apple.server");
-    const token = await appleDeveloperToken();
-    return token
-      ? { ok: true as const, token }
-      : { ok: false as const, error: "apple_unavailable" as const };
-  } catch (error) {
-    console.error("[apple] could not sign developer token", error);
-    return { ok: false as const, error: "apple_unavailable" as const };
-  }
-});

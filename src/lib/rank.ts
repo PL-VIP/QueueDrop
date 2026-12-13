@@ -94,9 +94,14 @@ export function cleanField(value: string): string {
     .trim();
 }
 
+// Section headers and controls that start a line, in the apps' EN and PL UIs.
+const JUNK_PREFIX =
+  /^(next (in queue|from|up)|playing (from|next)|now playing|up next|autoplay|clear queue|open queue|continue playing|nastepne|dalej w kolejce|w kolejce|odtwarzanie z|odtwarzane z|teraz odtwarzane|wyczysc kolejke|autoodtwarzanie)\b/;
+
 export function isJunkTitle(title: string, artist: string): boolean {
   const folded = fold(title);
   if (!folded) return true;
+  if (JUNK_PREFIX.test(folded)) return true;
   if (/^\d{1,2} \d{2}$/.test(folded)) return true;
   if (HARD_JUNK.has(folded)) return true;
   if (!fold(artist) && SOLO_JUNK.has(folded)) return true;

@@ -29,7 +29,8 @@ const en = {
     "Turn screenshots of a Spotify, Apple Music or YouTube Music queue into a playlist you can save.",
   title: "Turn a screenshot of your queue into a playlist.",
   intro:
-    "Works with screenshots from Spotify, Apple Music, YouTube Music, Tidal and Deezer. Check what was read, fix anything that's off, then save it to your account.",
+    "Works with screenshots from Spotify, Apple Music, YouTube Music, Tidal and Deezer. Check what was read, fix anything that's off, then save it.",
+  readLocally: "Screenshots are read on your device. They're never uploaded.",
   language: "Language",
 
   shotsHeading: "Screenshots",
@@ -41,8 +42,8 @@ const en = {
   read: "Read tracks",
   reading: "Reading…",
   readingShot: (i: number, n: number) => `Reading screenshot ${i} of ${n}`,
+  loadingOcr: (percent: number) => `Loading text recognition… ${percent}%`,
   matching: (i: number, n: number) => `Looking up ${i} of ${n}`,
-  ocrOff: "Screenshot reading isn't set up on this deployment (XAI_API_KEY is missing).",
 
   trackCount: (n: number) => `${n} ${n === 1 ? "track" : "tracks"}`,
   matchedCount: (n: number) => `${n} matched`,
@@ -82,7 +83,11 @@ const en = {
   searching: (i: number, n: number) => `Searching ${i} of ${n}`,
   disconnect: "Disconnect",
   spotifyNote: "Creates a private playlist on your Spotify account.",
-  appleNote: "Adds a playlist to your Apple Music library. Needs an Apple Music subscription.",
+  appleNote:
+    "Apple only lets websites create playlists with a paid developer account. Open the songs here and add them from Apple Music, or paste the list into a transfer tool like",
+  showSongs: "Show songs",
+  hideSongs: "Hide songs",
+  searchOnly: "search",
   youtubeNote: "Builds a queue you can play right away and save from YouTube.",
   saved: (service: string, added: number, total: number) =>
     `Saved ${added} of ${total} to ${service}.`,
@@ -112,7 +117,6 @@ const en = {
   spotifyAuthFailed: "Spotify sign-in didn't go through. Try again.",
   spotifyDenied:
     "Spotify said no. If this app is in development mode, your account has to be added to its user list.",
-  appleAuthFailed: "Apple Music sign-in was cancelled or failed.",
   nothingToSave: "None of the tracks could be found there.",
   exportFailed: (service: string) => `Couldn't save to ${service}. Try again in a moment.`,
 
@@ -129,7 +133,6 @@ const en = {
     no_videos:
       "None of the tracks has a confident YouTube match. Fix the names and look them up again.",
     queue_failed: "Couldn't build the YouTube queue.",
-    apple_unavailable: "Apple Music isn't set up on this deployment.",
   } satisfies Record<ErrorCode, string>,
 };
 
@@ -140,7 +143,8 @@ const pl: Messages = {
     "Zamień zrzuty kolejki ze Spotify, Apple Music albo YouTube Music w playlistę, którą zapiszesz na koncie.",
   title: "Zamień zrzut kolejki w playlistę.",
   intro:
-    "Działa ze zrzutami ze Spotify, Apple Music, YouTube Music, Tidala i Deezera. Sprawdź, co odczytaliśmy, popraw, co trzeba, i zapisz na swoim koncie.",
+    "Działa ze zrzutami ze Spotify, Apple Music, YouTube Music, Tidala i Deezera. Sprawdź, co odczytaliśmy, popraw, co trzeba, i zapisz.",
+  readLocally: "Zrzuty są czytane na Twoim urządzeniu. Nigdzie ich nie wysyłamy.",
   language: "Język",
 
   shotsHeading: "Zrzuty",
@@ -152,8 +156,8 @@ const pl: Messages = {
   read: "Odczytaj utwory",
   reading: "Czytam…",
   readingShot: (i, n) => `Czytam zrzut ${i} z ${n}`,
+  loadingOcr: (percent) => `Wczytuję rozpoznawanie tekstu… ${percent}%`,
   matching: (i, n) => `Szukam ${i} z ${n}`,
-  ocrOff: "Odczyt zrzutów nie jest skonfigurowany na tym wdrożeniu (brak XAI_API_KEY).",
 
   trackCount: (n) => `${n} ${plPlural(n, "utwór", "utwory", "utworów")}`,
   matchedCount: (n) => `${n} ${plPlural(n, "znaleziony", "znalezione", "znalezionych")}`,
@@ -193,7 +197,11 @@ const pl: Messages = {
   searching: (i, n) => `Szukam ${i} z ${n}`,
   disconnect: "Odłącz",
   spotifyNote: "Tworzy prywatną playlistę na Twoim koncie Spotify.",
-  appleNote: "Dodaje playlistę do biblioteki Apple Music. Wymaga subskrypcji.",
+  appleNote:
+    "Apple pozwala stronom tworzyć playlisty tylko z płatnym kontem deweloperskim. Otwórz utwory stąd i dodaj je w Apple Music albo wklej listę do narzędzia do przenoszenia, np.",
+  showSongs: "Pokaż utwory",
+  hideSongs: "Ukryj utwory",
+  searchOnly: "wyszukiwanie",
   youtubeNote: "Składa kolejkę, którą od razu odtworzysz i zapiszesz na YouTube.",
   saved: (service, added, total) => `Zapisano ${added} z ${total} w ${service}.`,
   openPlaylist: "Otwórz playlistę",
@@ -222,7 +230,6 @@ const pl: Messages = {
   spotifyAuthFailed: "Logowanie do Spotify się nie udało. Spróbuj jeszcze raz.",
   spotifyDenied:
     "Spotify odmówił. Jeśli aplikacja jest w trybie deweloperskim, Twoje konto musi być dodane do listy użytkowników.",
-  appleAuthFailed: "Logowanie do Apple Music anulowane albo nieudane.",
   nothingToSave: "Żadnego z utworów nie da się tam znaleźć.",
   exportFailed: (service) => `Nie udało się zapisać w ${service}. Spróbuj za chwilę.`,
 
@@ -238,7 +245,6 @@ const pl: Messages = {
     match_failed: "Nie udało się wyszukać utworów.",
     no_videos: "Żaden utwór nie ma pewnego nagrania na YouTube. Popraw nazwy i wyszukaj ponownie.",
     queue_failed: "Nie udało się złożyć kolejki YouTube.",
-    apple_unavailable: "Apple Music nie jest skonfigurowane na tym wdrożeniu.",
   },
 };
 

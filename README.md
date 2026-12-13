@@ -2,12 +2,12 @@
 
 Take screenshots of a queue or playlist in Spotify, Apple Music, YouTube Music, Tidal or Deezer, drop them in, and get the same list back as a real playlist.
 
-1. An xAI vision model reads the track list off each screenshot.
-2. Each track is looked up in the iTunes and Deezer catalogs and on YouTube, so you get artwork, 30-second previews and links.
+1. The screenshots are read **in the browser** with [Tesseract.js](https://github.com/naptha/tesseract.js). No API key is needed and nothing is uploaded. The engine (~5 MB, English + Polish) loads from a CDN the first time and is cached after that.
+2. Each track is looked up in the iTunes and Deezer catalogs and on YouTube, so you get artwork, 30-second previews and links. This also fixes OCR typos and the odd swapped title and artist.
 3. You fix anything that was misread, reorder, and save to:
    - **Spotify**: a private playlist on your account (OAuth with PKCE, all in the browser)
-   - **Apple Music**: a playlist in your library (MusicKit JS)
    - **YouTube Music**: a playable queue you can save from YouTube
+   - **Apple Music**: a link to each song, plus the list as text for a transfer tool. Creating playlists through Apple's API needs a paid Apple Developer account, so the app doesn't do that.
    - or download a CSV, or copy the list as text
 
 The UI is in English and Polish. It goes by the browser's language, and you can switch in the header.
@@ -15,7 +15,7 @@ The UI is in English and Polish. It goes by the browser's language, and you can 
 ## Run locally
 
 ```sh
-cp .env.example .env.local   # fill in XAI_API_KEY at least
+cp .env.example .env.local   # optional, for Spotify
 npm install
 npm run dev                  # http://127.0.0.1:3000
 ```
@@ -25,7 +25,7 @@ Use `127.0.0.1`, not `localhost`: Spotify won't accept `localhost` redirect URIs
 ## Deploy to Vercel
 
 1. Import the repo in Vercel. `vercel.json` sets the build. The build writes `.vercel/output` (Nitro's Vercel preset), so you don't need to pick a framework.
-2. Add the environment variables from `.env.example`. Only `XAI_API_KEY` is required. Spotify and Apple Music show as "not set up" until their variables are there.
+2. Optional: add `SPOTIFY_CLIENT_ID` (see below). Without it, Spotify shows as "not set up" and everything else still works.
 3. Deploy.
 
 ### Spotify
@@ -38,13 +38,9 @@ New Spotify apps start in **Development Mode**. That means the app owner needs P
 
 The code uses the playlist endpoints from Spotify's February 2026 API changes (`POST /me/playlists`, `POST /playlists/{id}/items`).
 
-### Apple Music
+### Better screenshot reading (optional)
 
-1. You need a paid Apple Developer account. Under *Certificates, IDs & Profiles → Identifiers*, create a **Media ID** with MusicKit enabled.
-2. Under *Keys*, create a key with **Media Services (MusicKit)** enabled and download the `.p8` file.
-3. Set `APPLE_MUSIC_TEAM_ID`, `APPLE_MUSIC_KEY_ID` and `APPLE_MUSIC_PRIVATE_KEY` (the contents of the `.p8` file).
-
-The server signs a short-lived developer token, and the page fetches it when it needs it. Users sign in through Apple's own popup and need an Apple Music subscription to save playlists. Tracks are searched in the user's own storefront, so the IDs are ones their account can actually add.
+Tesseract handles clean phone screenshots well. If you want a vision model instead, set `XAI_API_KEY` (and optionally `XAI_MODEL`). Screenshots then go to xAI through the server, and the in-browser reader isn't used.
 
 ## Project layout
 
@@ -53,13 +49,13 @@ src/
   routes/                 __root (language + config), index, callback/spotify
   components/             queue-app (state and flow), track-row, save-panel
   lib/
-    ocr.server.ts         screenshot → tracks (xAI Responses API)
+    ocr/local.ts          screenshot → text lines in the browser (Tesseract.js)
+    ocr/layout.ts         text lines → title/artist rows
+    ocr.server.ts         optional: screenshot → tracks via xAI
     music.server.ts       iTunes / Deezer / YouTube lookup, YouTube queue
-    apple.server.ts       MusicKit developer token (ES256 JWT)
     queue.functions.ts    server functions the UI calls
-    platform.functions.ts language detection, which exports are configured
+    platform.functions.ts language detection, which features are configured
     export/spotify.ts     PKCE sign-in, search, playlist creation
-    export/apple-music.ts MusicKit sign-in, catalog search, library playlist
     rank.ts               fuzzy matching shared by server and browser
     i18n.tsx              English and Polish strings
 ```

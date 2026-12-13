@@ -14,7 +14,6 @@ export const ERROR_CODES = [
   "match_failed",
   "no_videos",
   "queue_failed",
-  "apple_unavailable",
 ] as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[number];

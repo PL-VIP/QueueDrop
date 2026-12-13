@@ -296,8 +296,14 @@ export async function matchQuery(
     seen.add(id);
     catalogHits.push(hit);
   }
-  const catalog = pickCatalog(catalogHits, queryTitle, queryArtist);
-  const video = pickVideo(videos, queryTitle, queryArtist);
+  // The search text is the same either way round, so if nothing fits, check
+  // whether the screenshot reader swapped title and artist.
+  const catalog =
+    pickCatalog(catalogHits, queryTitle, queryArtist) ??
+    (queryArtist ? pickCatalog(catalogHits, queryArtist, queryTitle) : null);
+  const video =
+    pickVideo(videos, queryTitle, queryArtist) ??
+    (queryArtist ? pickVideo(videos, queryArtist, queryTitle) : null);
   const apple = catalog?.source === "apple" ? catalog : undefined;
   const deezerHit = catalog?.source === "deezer" ? catalog : undefined;
 
@@ -319,12 +325,16 @@ export async function matchQuery(
     video: Boolean(video),
   };
 
+  // Siblings in the other catalog are looked up by the matched names, which
+  // also covers the swapped-title case above.
+  const siblingTitle = catalog?.title ?? queryTitle;
+  const siblingArtist = catalog?.artist ?? queryArtist;
   if (catalog?.source === "deezer") result.deezerUrl = catalog.url;
   else {
     const sibling = pickCatalog(
       catalogHits.filter((hit) => hit.source === "deezer"),
-      queryTitle,
-      queryArtist,
+      siblingTitle,
+      siblingArtist,
     );
     if (sibling?.url) result.deezerUrl = sibling.url;
     if (!result.previewUrl && sibling?.previewUrl) result.previewUrl = sibling.previewUrl;
@@ -333,8 +343,8 @@ export async function matchQuery(
   if (catalog?.source === "deezer") {
     const sibling = pickCatalog(
       catalogHits.filter((hit) => hit.source === "apple"),
-      queryTitle,
-      queryArtist,
+      siblingTitle,
+      siblingArtist,
     );
     if (sibling?.url) result.appleUrl = sibling.url;
     if (sibling?.id) result.appleId = sibling.id;
