@@ -7,7 +7,7 @@ Take screenshots of a queue or playlist in Spotify, Apple Music, YouTube Music, 
 3. You fix anything that was misread, reorder, and save to:
    - **Spotify**: a private playlist on your account (OAuth with PKCE, all in the browser)
    - **YouTube Music**: a playable queue you can save from YouTube
-   - **Apple Music**: a link to each song, plus the list as text for a transfer tool. Creating playlists through Apple's API needs a paid Apple Developer account, so the app doesn't do that.
+   - **Apple Music**, or **Spotify** for anyone not on the app's invite list: the list is copied and [TuneMyMusic](https://www.tunemymusic.com)'s free-text import opens. The user pastes it, signs in there, and TuneMyMusic builds the playlist. TuneMyMusic has the platform approvals a hobby project can't get (see below). There's also a link to each song in Apple Music.
    - or download a CSV, or copy the list as text
 
 The UI is in English and Polish. It goes by the browser's language, and you can switch in the header.
@@ -34,7 +34,7 @@ Use `127.0.0.1`, not `localhost`: Spotify won't accept `localhost` redirect URIs
 2. Add the redirect URI `https://<your-domain>/callback/spotify`. For local dev, also add `http://127.0.0.1:3000/callback/spotify`.
 3. Set `SPOTIFY_CLIENT_ID`. There is no secret to set.
 
-New Spotify apps start in **Development Mode**. That means the app owner needs Premium and only users you add under *User Management* can sign in (up to 5). Anyone else gets a 403, and the app tells them so. To open it to everyone, apply for extended quota in the dashboard.
+New Spotify apps start in **Development Mode**. That means the app owner needs Premium and only users you add under *User Management* can sign in (up to 5). Since May 2025 Spotify grants extended quota (open to everyone) only to organizations, not individuals. So the direct save is for you and a few friends, and everyone else gets the TuneMyMusic option. Without `SPOTIFY_CLIENT_ID`, the Spotify row offers only TuneMyMusic.
 
 The code uses the playlist endpoints from Spotify's February 2026 API changes (`POST /me/playlists`, `POST /playlists/{id}/items`).
 

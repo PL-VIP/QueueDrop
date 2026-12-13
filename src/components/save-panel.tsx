@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { ArrowUpRight, LoaderCircle } from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { useI18n } from "@/lib/i18n";
 import { SERVICE_NAMES } from "@/lib/services";
@@ -68,7 +69,11 @@ export function SavePanel({
                 <div className="min-w-0 flex-1 basis-56">
                   <p className="font-medium">{SERVICE_NAMES[service]}</p>
                   <p className="text-sm text-muted">
-                    {available[service] ? notes[service] : t.notConfigured}
+                    {available[service]
+                      ? notes[service]
+                      : service === "spotify"
+                        ? t.handoffNote("Spotify")
+                        : t.notConfigured}
                     {service === "spotify" && available.spotify && spotifyConnected && (
                       <>
                         {" "}
@@ -83,16 +88,26 @@ export function SavePanel({
                     )}
                   </p>
                 </div>
-                <Button
-                  variant={result ? "outline" : "solid"}
-                  className="min-w-44"
-                  disabled={!available[service] || disabled || Boolean(saving)}
-                  onClick={() => onSave(service)}
-                >
-                  {busy && <LoaderCircle className="size-4 animate-spin" />}
-                  {busy ? saving.label : t.saveTo(SERVICE_NAMES[service])}
-                </Button>
+                {service === "spotify" && !available.spotify ? (
+                  <HandoffButton tracks={tracks} target="spotify" disabled={disabled} />
+                ) : (
+                  <Button
+                    variant={result ? "outline" : "solid"}
+                    className="min-w-44"
+                    disabled={!available[service] || disabled || Boolean(saving)}
+                    onClick={() => onSave(service)}
+                  >
+                    {busy && <LoaderCircle className="size-4 animate-spin" />}
+                    {busy ? saving.label : t.saveTo(SERVICE_NAMES[service])}
+                  </Button>
+                )}
               </div>
+              {service === "spotify" && available.spotify && (
+                <p className="mt-2 text-sm text-muted">
+                  {t.spotifyNotOnList}{" "}
+                  <HandoffButton tracks={tracks} target="spotify" disabled={disabled} plain />
+                </p>
+              )}
 
               {result && <Result result={result} />}
             </li>
@@ -176,9 +191,65 @@ function appleLink(track: Track): string {
 }
 
 /**
- * Apple only lets a site create playlists with a paid developer key, so this
- * is the honest version: a link per song, plus the list as text for a
- * transfer tool.
+ * TuneMyMusic has the approvals we can't get as a hobby project: Spotify's
+ * extended quota (organizations only) and an Apple developer key. Its
+ * "free text" import takes one song per line, so we copy the list and open the
+ * right page; the user pastes, signs in there, and it builds the playlist.
+ */
+function HandoffButton({
+  tracks,
+  target,
+  disabled,
+  plain,
+}: {
+  tracks: Track[];
+  target: "spotify" | "apple-music";
+  disabled?: boolean;
+  plain?: boolean;
+}) {
+  const { t, locale } = useI18n();
+  const service = target === "spotify" ? "Spotify" : "Apple Music";
+  function go() {
+    const text = tracks
+      .map((track) => (track.artist ? `${track.artist} - ${track.title}` : track.title))
+      .join("\n");
+    // Both calls stay inside the click so neither the clipboard nor the popup
+    // blocker objects.
+    const copied = navigator.clipboard.writeText(text);
+    const prefix = locale === "en" ? "" : `/${locale}`;
+    window.open(
+      `https://www.tunemymusic.com${prefix}/transfer/freetext-to-${target}`,
+      "_blank",
+      "noopener",
+    );
+    copied.then(
+      () => toast.success(t.handoffCopied(service), { duration: 8000 }),
+      () => toast.error(t.handoffCopyFailed),
+    );
+  }
+  if (plain) {
+    return (
+      <button
+        type="button"
+        className="underline underline-offset-2 hover:text-fg disabled:opacity-40"
+        disabled={disabled}
+        onClick={go}
+      >
+        {t.handoffLink}
+      </button>
+    );
+  }
+  return (
+    <Button className="min-w-44" disabled={disabled} onClick={go}>
+      {t.handoffButton}
+      <ArrowUpRight className="size-4" aria-hidden="true" />
+    </Button>
+  );
+}
+
+/**
+ * Apple only lets a site create playlists with a paid developer key: hand the
+ * list to TuneMyMusic, or open the songs one by one.
  */
 function AppleMusic({ tracks }: { tracks: Track[] }) {
   const { t } = useI18n();
@@ -189,23 +260,18 @@ function AppleMusic({ tracks }: { tracks: Track[] }) {
         <div className="min-w-0 flex-1 basis-56">
           <p className="font-medium">Apple Music</p>
           <p className="text-sm text-muted">
-            {t.appleNote}{" "}
-            <a
+            {t.handoffNote("Apple Music")}{" "}
+            <button
+              type="button"
               className="underline underline-offset-2 hover:text-fg"
-              href="https://www.tunemymusic.com/transfer"
-              target="_blank"
-              rel="noreferrer"
+              onClick={() => setOpen((value) => !value)}
+              aria-expanded={open}
             >
-              TuneMyMusic
-            </a>
-            .
+              {open ? t.hideSongs : t.appleSongByVSong}
+            </button>
           </p>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <Button variant="outline" className="min-w-44" onClick={() => setOpen((value) => !value)}>
-            {open ? t.hideSongs : t.showSongs}
-          </Button>
-        </div>
+        <HandoffButton tracks={tracks} target="apple-music" disabled={tracks.length === 0} />
       </div>
       {open && (
         <div className="mt-3">

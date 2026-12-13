@@ -83,9 +83,16 @@ const en = {
   searching: (i: number, n: number) => `Searching ${i} of ${n}`,
   disconnect: "Disconnect",
   spotifyNote: "Creates a private playlist on your Spotify account.",
-  appleNote:
-    "Apple only lets websites create playlists with a paid developer account. Open the songs here and add them from Apple Music, or paste the list into a transfer tool like",
-  showSongs: "Show songs",
+  handoffNote: (service: string) =>
+    `Copies the list and opens TuneMyMusic. Paste it there, sign in with ${service}, and it builds the playlist.`,
+  handoffButton: "Copy & open TuneMyMusic",
+  handoffLink: "Use TuneMyMusic instead.",
+  handoffCopied: (service: string) =>
+    `List copied. On TuneMyMusic, paste it into the text box, then choose ${service}.`,
+  handoffCopyFailed: "Couldn't copy the list. Use “Copy as text” below.",
+  spotifyNotOnList:
+    "Can't sign in here? This app's Spotify access is limited to a few invited accounts.",
+  appleSongByVSong: "Or open the songs one by one.",
   hideSongs: "Hide songs",
   searchOnly: "search",
   youtubeNote: "Builds a queue you can play right away and save from YouTube.",
@@ -116,7 +123,7 @@ const en = {
   previewFailed: "Couldn't play the preview.",
   spotifyAuthFailed: "Spotify sign-in didn't go through. Try again.",
   spotifyDenied:
-    "Spotify said no. If this app is in development mode, your account has to be added to its user list.",
+    "Spotify refused: your account isn't on this app's invite list. Use the TuneMyMusic option instead.",
   nothingToSave: "None of the tracks could be found there.",
   exportFailed: (service: string) => `Couldn't save to ${service}. Try again in a moment.`,
 
@@ -197,9 +204,16 @@ const pl: Messages = {
   searching: (i, n) => `Szukam ${i} z ${n}`,
   disconnect: "Odłącz",
   spotifyNote: "Tworzy prywatną playlistę na Twoim koncie Spotify.",
-  appleNote:
-    "Apple pozwala stronom tworzyć playlisty tylko z płatnym kontem deweloperskim. Otwórz utwory stąd i dodaj je w Apple Music albo wklej listę do narzędzia do przenoszenia, np.",
-  showSongs: "Pokaż utwory",
+  handoffNote: (service) =>
+    `Kopiuje listę i otwiera TuneMyMusic. Wklej ją tam, zaloguj się do ${service} i playlista zrobi się sama.`,
+  handoffButton: "Kopiuj i otwórz TuneMyMusic",
+  handoffLink: "Użyj TuneMyMusic.",
+  handoffCopied: (service) =>
+    `Skopiowano. Na TuneMyMusic wklej listę w pole tekstowe, potem wybierz ${service}.`,
+  handoffCopyFailed: "Nie udało się skopiować. Użyj „Kopiuj jako tekst” niżej.",
+  spotifyNotOnList:
+    "Nie możesz się zalogować? Dostęp tej aplikacji do Spotify jest ograniczony do kilku zaproszonych kont.",
+  appleSongByVSong: "Albo otwórz utwory po kolei.",
   hideSongs: "Ukryj utwory",
   searchOnly: "wyszukiwanie",
   youtubeNote: "Składa kolejkę, którą od razu odtworzysz i zapiszesz na YouTube.",
@@ -229,7 +243,7 @@ const pl: Messages = {
   previewFailed: "Nie udało się odtworzyć fragmentu.",
   spotifyAuthFailed: "Logowanie do Spotify się nie udało. Spróbuj jeszcze raz.",
   spotifyDenied:
-    "Spotify odmówił. Jeśli aplikacja jest w trybie deweloperskim, Twoje konto musi być dodane do listy użytkowników.",
+    "Spotify odmówił: Twojego konta nie ma na liście zaproszonych. Użyj opcji z TuneMyMusic.",
   nothingToSave: "Żadnego z utworów nie da się tam znaleźć.",
   exportFailed: (service) => `Nie udało się zapisać w ${service}. Spróbuj za chwilę.`,
 
