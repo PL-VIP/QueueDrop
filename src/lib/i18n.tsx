@@ -129,13 +129,7 @@ const en = {
 
   errors: {
     bad_input: "The request was malformed.",
-    ocr_unavailable: "Screenshot reading isn't set up on this deployment.",
-    no_images: "Add at least one screenshot.",
-    bad_image: "Every file has to be a PNG, JPG or WEBP image.",
-    image_too_big: "One of the images is too big. Try a smaller screenshot.",
-    rate_limited: "Too many requests at once. Wait a moment and try again.",
     ocr_failed: "Couldn't read the screenshot. Try again.",
-    ocr_unreadable: "Couldn't make out a track list in that screenshot.",
     match_failed: "Couldn't look up the tracks.",
     no_videos:
       "None of the tracks has a confident YouTube match. Fix the names and look them up again.",
@@ -249,13 +243,7 @@ const pl: Messages = {
 
   errors: {
     bad_input: "Nieprawidłowe zapytanie.",
-    ocr_unavailable: "Odczyt zrzutów nie jest skonfigurowany na tym wdrożeniu.",
-    no_images: "Dodaj przynajmniej jeden zrzut.",
-    bad_image: "Każdy plik musi być obrazem PNG, JPG lub WEBP.",
-    image_too_big: "Jeden z obrazów jest za duży. Spróbuj mniejszego zrzutu.",
-    rate_limited: "Za dużo zapytań naraz. Odczekaj chwilę.",
     ocr_failed: "Nie udało się odczytać zrzutu. Spróbuj ponownie.",
-    ocr_unreadable: "Nie widać listy utworów na tym zrzucie.",
     match_failed: "Nie udało się wyszukać utworów.",
     no_videos: "Żaden utwór nie ma pewnego nagrania na YouTube. Popraw nazwy i wyszukaj ponownie.",
     queue_failed: "Nie udało się złożyć kolejki YouTube.",

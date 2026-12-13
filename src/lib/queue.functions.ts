@@ -6,21 +6,6 @@ function asRecord(input: unknown): Record<string, unknown> {
   return input as Record<string, unknown>;
 }
 
-export const recognizeShot = createServerFn({ method: "POST" })
-  .validator((input: unknown) => {
-    const record = asRecord(input);
-    if (typeof record.image !== "string") throw new AppError("no_images");
-    return { image: record.image };
-  })
-  .handler(async ({ data }) => {
-    try {
-      const { recognizeImage } = await import("./ocr.server");
-      return { ok: true as const, tracks: await recognizeImage(data.image) };
-    } catch (error) {
-      return { ok: false as const, error: toCode(error, "ocr_failed") };
-    }
-  });
-
 export const matchTracks = createServerFn({ method: "POST" })
   .validator((input: unknown) => {
     const record = asRecord(input);

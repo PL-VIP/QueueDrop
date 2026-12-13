@@ -7,7 +7,7 @@ import { SavePanel } from "@/components/save-panel";
 import { SERVICE_NAMES } from "@/lib/services";
 import { Cover, TrackRow } from "@/components/track-row";
 import { ERROR_CODES, type ErrorCode } from "@/lib/errors";
-import { ExportError, mapLimit, type ExportResult } from "@/lib/export/common";
+import { ExportError, type ExportResult } from "@/lib/export/common";
 import {
   exportToSpotify,
   spotifyConnected as readSpotifyConnected,
@@ -16,7 +16,7 @@ import {
 } from "@/lib/export/spotify";
 import { LOCALES, useI18n, type Messages } from "@/lib/i18n";
 import { recognizeLocally, warmUpOcr } from "@/lib/ocr/local";
-import { createYoutubeQueue, matchTracks, recognizeShot } from "@/lib/queue.functions";
+import { createYoutubeQueue, matchTracks } from "@/lib/queue.functions";
 import { dedupeTracks, fold } from "@/lib/rank";
 import { KEYS, readJson, writeJson } from "@/lib/storage";
 import type { MatchResult } from "@/lib/music.server";
@@ -291,7 +291,7 @@ export function QueueApp() {
         toast.error(t.cantOpenFile(file.name));
       }
     }
-    if (added.length && !config.aiOcr) warmUpOcr();
+    if (added.length) warmUpOcr();
     if (added.length) setShots((current) => [...current, ...added].slice(0, MAX_SHOTS));
   }
 
@@ -333,51 +333,26 @@ export function QueueApp() {
     if (!shots.length || working) return;
     setResults([]);
     setHistoryId(null);
-    let done = 0;
-    setWorking({ label: t.readingShot(1, shots.length), done: 0, total: shots.length });
-
     let failure: ErrorCode | null = null;
-    let perShot: { title: string; artist: string }[][];
+    const perShot: { title: string; artist: string }[][] = [];
 
-    if (config.aiOcr) {
-      // Optional: an xAI vision model on the server, if XAI_API_KEY is set.
-      perShot = await mapLimit(shots, 3, async (shot) => {
-        const response = await call(
-          () => recognizeShot({ data: { image: shot.dataUrl } }),
-          "ocr_failed",
-        );
-        done += 1;
-        setWorking({
-          label: t.readingShot(Math.min(done + 1, shots.length), shots.length),
-          done,
-          total: shots.length,
-        });
-        if (!response.ok) {
-          failure ??= response.error;
-          return [];
-        }
-        return response.tracks;
+    // Tesseract in the browser. One worker, so one screenshot at a time.
+    for (const [index, shot] of shots.entries()) {
+      setWorking({
+        label: t.readingShot(index + 1, shots.length),
+        done: index,
+        total: shots.length,
       });
-    } else {
-      // Default: Tesseract in the browser. One worker, so one screenshot at a time.
-      perShot = [];
-      for (const [index, shot] of shots.entries()) {
-        setWorking({
-          label: t.readingShot(index + 1, shots.length),
-          done: index,
-          total: shots.length,
-        });
-        try {
-          perShot.push(
-            await recognizeLocally(shot.dataUrl, (progress) =>
-              setWorking({ label: t.loadingOcr(Math.round(progress * 100)), done: 0, total: 1 }),
-            ),
-          );
-        } catch (error) {
-          console.error("[ocr] local recognition failed", error);
-          failure ??= "ocr_failed";
-          perShot.push([]);
-        }
+      try {
+        perShot.push(
+          await recognizeLocally(shot.dataUrl, (progress) =>
+            setWorking({ label: t.loadingOcr(Math.round(progress * 100)), done: 0, total: 1 }),
+          ),
+        );
+      } catch (error) {
+        console.error("[ocr] recognition failed", error);
+        failure ??= "ocr_failed";
+        perShot.push([]);
       }
     }
 
@@ -726,7 +701,7 @@ export function QueueApp() {
           )}
         </div>
 
-        {!config.aiOcr && <p className="mt-2 text-sm text-muted">{t.readLocally}</p>}
+        <p className="mt-2 text-sm text-muted">{t.readLocally}</p>
 
         <div className="mt-4 flex flex-wrap items-center gap-4">
           <Button disabled={!shots.length || Boolean(working)} onClick={() => void read()}>

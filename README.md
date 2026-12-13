@@ -38,10 +38,6 @@ New Spotify apps start in **Development Mode**. That means the app owner needs P
 
 The code uses the playlist endpoints from Spotify's February 2026 API changes (`POST /me/playlists`, `POST /playlists/{id}/items`).
 
-### Better screenshot reading (optional)
-
-Tesseract handles clean phone screenshots well. If you want a vision model instead, set `XAI_API_KEY` (and optionally `XAI_MODEL`). Screenshots then go to xAI through the server, and the in-browser reader isn't used.
-
 ## Project layout
 
 ```
@@ -51,7 +47,6 @@ src/
   lib/
     ocr/local.ts          screenshot → text lines in the browser (Tesseract.js)
     ocr/layout.ts         text lines → title/artist rows
-    ocr.server.ts         optional: screenshot → tracks via xAI
     music.server.ts       iTunes / Deezer / YouTube lookup, YouTube queue
     queue.functions.ts    server functions the UI calls
     platform.functions.ts language detection, which features are configured
