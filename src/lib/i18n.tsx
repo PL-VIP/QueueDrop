@@ -35,7 +35,9 @@ const en = {
 
   shotsHeading: "Screenshots",
   dropTitle: "Drop screenshots here",
-  dropHint: "or tap to pick them. PNG, JPG or WEBP, up to 6. They're read left to right.",
+  dropHint: (key: string) =>
+    `or tap to pick them, or paste one with ${key}. PNG, JPG or WEBP, up to 6. They're read left to right.`,
+  pasteHint: (key: string) => `${key} to paste`,
   moveShotLeft: "Move screenshot left",
   moveShotRight: "Move screenshot right",
   removeShot: "Remove screenshot",
@@ -150,7 +152,9 @@ const pl: Messages = {
 
   shotsHeading: "Zrzuty",
   dropTitle: "Upuść tu zrzuty ekranu",
-  dropHint: "albo stuknij, żeby wybrać. PNG, JPG lub WEBP, do 6 sztuk. Czytamy je od lewej.",
+  dropHint: (key) =>
+    `albo stuknij, żeby wybrać, albo wklej przez ${key}. PNG, JPG lub WEBP, do 6 sztuk. Czytamy je od lewej.`,
+  pasteHint: (key) => `${key}, by wkleić`,
   moveShotLeft: "Przesuń zrzut w lewo",
   moveShotRight: "Przesuń zrzut w prawo",
   removeShot: "Usuń zrzut",

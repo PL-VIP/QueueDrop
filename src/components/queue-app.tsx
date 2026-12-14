@@ -295,6 +295,28 @@ export function QueueApp() {
     if (added.length) setShots((current) => [...current, ...added].slice(0, MAX_SHOTS));
   }
 
+  // Ctrl+V / Cmd+V anywhere on the page adds a copied screenshot. Text pastes
+  // (into the track fields, say) are left alone.
+  const [pasteKey, setPasteKey] = useState("Ctrl+V");
+  useEffect(() => {
+    if (/Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent)) setPasteKey("⌘V");
+  }, []);
+  const addFilesRef = useRef(addFiles);
+  addFilesRef.current = addFiles;
+  useEffect(() => {
+    function onPaste(event: ClipboardEvent) {
+      const files = [...(event.clipboardData?.items ?? [])]
+        .filter((item) => item.kind === "file" && item.type.startsWith("image/"))
+        .map((item) => item.getAsFile())
+        .filter((file): file is File => file !== null);
+      if (!files.length) return;
+      event.preventDefault();
+      void addFilesRef.current(files);
+    }
+    window.addEventListener("paste", onPaste);
+    return () => window.removeEventListener("paste", onPaste);
+  }, []);
+
   // ---- reading + matching -----------------------------------------------
 
   async function matchAll(list: Track[]): Promise<Track[]> {
@@ -679,11 +701,16 @@ export function QueueApp() {
               }}
             >
               {shots.length ? (
-                <Plus className="size-5" aria-label={t.dropTitle} />
+                <>
+                  <Plus className="size-5" aria-label={t.dropTitle} />
+                  <span className="mt-2 text-center font-mono text-[0.65rem] leading-tight">
+                    {t.pasteHint(pasteKey)}
+                  </span>
+                </>
               ) : (
                 <>
                   <span className="font-medium">{t.dropTitle}</span>
-                  <span className="mt-1 text-sm text-muted">{t.dropHint}</span>
+                  <span className="mt-1 text-sm text-muted">{t.dropHint(pasteKey)}</span>
                 </>
               )}
               <input
